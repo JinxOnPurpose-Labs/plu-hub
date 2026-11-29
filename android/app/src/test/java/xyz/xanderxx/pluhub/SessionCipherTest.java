@@ -19,4 +19,12 @@ public class SessionCipherTest {
         try{SessionCipher.open(key,new byte[4],value.bytes);fail();}catch(java.security.GeneralSecurityException expected){}
         try{SessionCipher.seal(key,new byte[1025]);fail();}catch(java.security.GeneralSecurityException expected){}
     }
+    @Test public void widgetEncryptionIsBoundedAndDoesNotWeakenSessionLimit()throws Exception{
+        SecretKey key=key();byte[] data=new byte[50000];Arrays.fill(data,(byte)42);
+        SessionCipher.Sealed result=SessionCipher.sealWidget(key,data);assertArrayEquals(data,SessionCipher.openWidget(key,result.iv,result.bytes));
+        try{SessionCipher.seal(key,data);fail();}catch(java.security.GeneralSecurityException expected){}
+        try{SessionCipher.sealWidget(key,new byte[65537]);fail();}catch(java.security.GeneralSecurityException expected){}
+        byte[] tampered=result.bytes.clone();tampered[1]^=1;try{SessionCipher.openWidget(key,result.iv,tampered);fail();}catch(java.security.GeneralSecurityException expected){}
+        try{SessionCipher.openWidget(key(),result.iv,result.bytes);fail();}catch(java.security.GeneralSecurityException expected){}
+    }
 }

@@ -104,5 +104,13 @@ export function mountEditor(root, { onChange = () => {}, onLogout = () => {} } =
    }catch(e){$('#bulk-error').textContent=e.details?e.details.map(x=>`Row${x.row}: ${x.error}`).join(' · '):e.message;}finally{$('#preview-bulk').disabled=false;}};
   $('#confirm-bulk').onclick=async()=>{if(!previewId||bulkBusy)return;bulkBusy=true;$('#confirm-bulk').disabled=true;try{const r=await request(`${adminPath}/bulk/confirm`,{method:'POST',data:{previewId}});invalidate();$('#bulk-dialog').close();await refresh();onChange();status(`${r.count} changes saved. Each can be undone from Activity while unchanged.`);}catch(e){$('#bulk-error').textContent=e.message;invalidate();}finally{bulkBusy=false;$('#confirm-bulk').disabled=false;}};
   const ready = refresh().catch(e => status(e.message, true));
-  return { ready, refresh };
+  function openScanned(code){
+    if(photoBusy||scanBusy||saveBusy||bulkBusy){status('Finish the current operation before adding a scanned item.',true);return false;}
+    const checked=validateCode(code?.value,code?.type);if(checked.error){status(checked.error,true);return false;}
+    if($('#item-dialog').open&&!confirm('Discard the open item form and add the scanned code instead?'))return false;
+    if($('#item-dialog').open)$('#item-dialog').close();
+    const duplicate=items.find(item=>item.plu===checked.value);if(duplicate){status(`Already saved as ${duplicate.name}. No duplicate was added.`,true);return false;}
+    open();const form=$('#item-form');form.elements.plu.value=checked.value;form.elements.code_type.value=checked.type;reviewCode();form.elements.name.focus();return true;
+  }
+  return { ready, refresh, openScanned };
 }

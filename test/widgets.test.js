@@ -1,0 +1,11 @@
+const{test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.join(__dirname,'../android/app/src/main'),java=name=>fs.readFileSync(path.join(root,'java/xyz/xanderxx/pluhub/'+name+'.java'),'utf8');
+test('widget storage/IPC manifest boundaries remain explicit and home-only',()=>{
+ const manifest=fs.readFileSync(path.join(root,'AndroidManifest.xml'),'utf8');for(const name of ['CodesWidget','FloorWidget'])assert.match(manifest,new RegExp(`android:name="\\.${name}"[^>]*android:exported="false"`));assert.match(manifest,/android:permission="android.permission.BIND_JOB_SERVICE"/);assert.doesNotMatch(manifest,/RemoteViewsService|READ_EXTERNAL_STORAGE|SCHEDULE_EXACT_ALARM|FOREGROUND_SERVICE/);
+ for(const file of ['backup_rules.xml','data_extraction_rules.xml']){const data=fs.readFileSync(path.join(root,'res/xml',file),'utf8');assert.match(data,/exclude domain="sharedpref" path="plu_widget_floor.xml"/);}
+ for(const name of ['codes_widget','floor_widget']){const data=fs.readFileSync(path.join(root,'res/xml',name+'.xml'),'utf8');assert.match(data,/widgetCategory="home_screen"/);assert.doesNotMatch(data,/keyguard/);assert.match(data,/resizeMode="horizontal\|vertical"/);}
+ assert.match(java('WidgetViews'),/FLAG_IMMUTABLE/);assert.doesNotMatch(java('WidgetViews'),/putExtra\("(?:text|rows|token|password)/);assert.match(java('WidgetState'),/sealWidget/);assert.doesNotMatch(java('WidgetState'),/putString\("(?:rows|token|account|text)"/);
+});
+test('background reads are bounded fixed-host/no-redirect and stale account/request/revision fenced',()=>{
+ const reader=java('WidgetRefresh'),state=java('WidgetState'),session=java('SecureStore');assert.match(reader,/https:\/\/plus\.xanderxx\.xyz/);assert.match(reader,/setInstanceFollowRedirects\(false\)/);assert.match(reader,/setReadTimeout\(8000\)/);assert.match(reader,/output.size\(\)\+count>max/);assert.match(reader,/epoch==WidgetState.refreshEpoch&&SecureStore.current/);assert.match(state,/epoch!=refreshEpoch\|\|!SecureStore.current/);assert.match(state,/previous.optLong\("revision",-1\)>floor.getLong\("revision"\)/);assert.match(session,/current.generation==expected.generation&&current.token.equals/);assert.doesNotMatch(reader+state,/Log\.|System.out|printStackTrace/);
+});

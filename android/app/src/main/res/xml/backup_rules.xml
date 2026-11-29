@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<full-backup-content><exclude domain="sharedpref" path="plu_secure_session.xml" /></full-backup-content>
+<full-backup-content><exclude domain="sharedpref" path="plu_secure_session.xml" /><exclude domain="sharedpref" path="plu_widget_floor.xml" /></full-backup-content>

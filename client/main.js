@@ -1,4 +1,7 @@
 import JsBarcode from 'jsbarcode';
+import {scanBarcode} from './barcode-scanner';
+import {createScanFind} from './scan-find';
+import {syncCodesWidget,refreshWidgets,takeWidgetAction} from './home-widgets';
 import { setupAppUpdates } from './app-updates';
 import '../public/js/search.js';
 import { native, mobileBrowser, request, me, login, logout, cancelLogin, onAccountChange, floorPath, mediaURL } from './api';
@@ -23,8 +26,9 @@ if (page === 'login') {
 } else if (page === 'admin') {
   me().then(x => { if (!x.authenticated) location.href = '/login.html'; else mountEditor($('#desktop-editor')); }).catch(() => { location.href = '/login.html'; });
 } else {
-  let loginDestination='editor';
-  mountFloorList(document,{api:{get:()=>request(floorPath),put:data=>request(floorPath,{method:'PUT',data}),confirmDiscard:async()=>confirm('Discard unsaved account edits and reload the saved copy?')},
+  let loginDestination='editor',pendingAdd=null,pendingUnknown=null,widgetAction=null,widgetRequest=0,openingWidget=false;
+  onAccountChange(()=>refreshWidgets());
+  mountFloorList(document,{api:{get:()=>request(floorPath),put:data=>request(floorPath,{method:'PUT',data}).then(result=>{refreshWidgets();return result;}),confirmDiscard:async()=>confirm('Discard unsaved account edits and reload the saved copy?')},
     checkAccount:me,subscribe:onAccountChange,forget:native?logout:null,
     chooseGuest:async()=>confirm('Upload this existing guest draft privately to your account? Cancel does NOT upload it.')?'upload':confirm('Use the saved account list instead? Your guest draft stays in RAM for sign-out.')?'saved':'guest',
     accountAction:async()=>{try{const state=await me();if(state.authenticated){await logout();return;}if(!native){if(mobileBrowser){alert('Use the Android app for signed-in phone features.');return;}location.href='/login.html';return;}loginDestination='floor';$('#native-login-error').textContent='';$('#native-login').showModal();}catch(error){$('#floor-save-status').textContent='Could not check sign-in. Existing edits stay in this open view; reconnect or use Forget app sign-in.';}}
@@ -56,6 +60,7 @@ if (page === 'login') {
   try{$('#checkout-mode').checked=JSON.parse(localStorage.getItem('plu:checkout:v1')||'false')===true;}catch{}
   const checkout=()=>{document.body.classList.toggle('checkout-view',$('#checkout-mode').checked);safeStore('plu:checkout:v1',$('#checkout-mode').checked);};$('#checkout-mode').onchange=checkout;checkout();
   function quick(){
+    syncCodesWidget(items,favorites,lastSync,offline);
     for(const [ids,parent,section]of [[Array.from(favorites),'#pinned-items','#pinned-section'],[recent,'#recent-items','#recent-section']]){
       const root=$(parent);root.replaceChildren();for(const id of ids.slice(0,12)){const item=items.find(x=>x.id===id);if(!item)continue;const b=document.createElement('button');b.className='quick-item';b.textContent=`${item.plu} · ${item.name}`;b.onclick=()=>openDetail(item);root.append(b);}$(section).hidden=!root.children.length;
     }
@@ -102,29 +107,54 @@ if (page === 'login') {
       freshness(true); render(); if (!items.length) $('#empty').textContent = 'Could not load the catalog. Check your connection and try Refresh.';
     }
   }
+  const finder=createScanFind({scan:scanBarcode,cache:()=>items,
+    fetchCatalogue:async()=>{const data=await request('/api/items?scan-check='+Date.now());if(!Array.isArray(data))throw Error('Invalid catalogue');items=data;lastSync=Date.now();safeStore('plu:catalog:v2',{items,lastSync});freshness(false);render();return data;},
+    known:openDetail,unknown:code=>{pendingUnknown=code;$('#scan-found-code').textContent=code.value;$('#scan-unknown-dialog').showModal();},
+    status:text=>{$('#scan-find-status').textContent=text;},changed:busy=>{$('#scan-find').disabled=busy;}
+  });
+  $('#scan-find').hidden=!native;$('#scan-find').onclick=()=>finder.find();
+  $('#close-scan-unknown').onclick=()=>$('#scan-unknown-dialog').close();
+  $('#scan-unknown-dialog').addEventListener('close',()=>{pendingUnknown=null;});
+  $('#scan-add-unknown').onclick=()=>{const code=pendingUnknown;$('#scan-unknown-dialog').close();if(code)openEditor(code);};
+  async function openWidgetAction(){
+    const incoming=await takeWidgetAction();if(incoming?.action)widgetAction=incoming;
+    if(!widgetAction)return;
+    if(document.querySelector('dialog[open]')){$('#scan-find-status').textContent='Close the current dialog to open the widget destination. Your work has not changed.';return;}
+    const action=widgetAction;widgetAction=null;finder.cancel();const widgetId=++widgetRequest;
+    if(action.action==='floor'){$('#open-floor-list').click();return;}
+    if(action.action==='code'&&Number.isSafeInteger(action.itemId)){
+      openingWidget=true;await refresh();if(widgetId!==widgetRequest)return;openingWidget=false;if(document.querySelector('dialog[open]')){widgetAction=action;return;}const item=items.find(item=>item.id===action.itemId);
+      if(item)openDetail(item);else $('#scan-find-status').textContent=offline?'Item unavailable in saved catalogue. Reconnect and refresh.':'This pinned item was removed from the catalogue.';
+    }
+  }
+  window.addEventListener('plu-widget-open',()=>openWidgetAction());
+  for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener('close',()=>{if(widgetAction)openWidgetAction();});
   $('#close-detail').onclick = () => $('#detail-dialog').close();
   $('#refresh').onclick = refresh; $('#search').oninput = render;
   $('#clear-search').onclick = () => { $('#search').value = ''; $('#search').focus(); render(); };
   for (const btn of document.querySelectorAll('[data-cat]')) btn.onclick = () => { category = btn.dataset.cat; for (const b of document.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', String(b === btn)); render(); };
-  function browse(favs = false, remember=true) { if(remember)viewHistory.visit(favs?'favorites':'browse');favoritesOnly = favs; $('#reader').hidden = false; editorRoot.hidden = true; $('#favorites-toggle').setAttribute('aria-pressed', String(favs)); render(); }
+  function browse(favs = false, remember=true) { finder.cancel();widgetRequest++;openingWidget=false;editorRequest++;openingEditor=false;pendingAdd=null; if(remember)viewHistory.visit(favs?'favorites':'browse');favoritesOnly = favs; $('#reader').hidden = false; editorRoot.hidden = true; $('#favorites-toggle').setAttribute('aria-pressed', String(favs)); render(); }
   $('#favorites-toggle').onclick = () => browse(!favoritesOnly);
   $('#nav-browse').onclick = () => browse(); $('#nav-favorites').onclick = () => browse(true);
-  async function openEditor() {
-    if (!native) return;
+  async function openEditor(scanned=null) {
+    if (!native) return;finder.cancel();widgetRequest++;openingWidget=false;if(scanned)pendingAdd=scanned;
     const requestId=++editorRequest;openingEditor=true;
     let user; try { user = await me(); } catch { user = { authenticated: false }; }
-    if(requestId!==editorRequest)return;openingEditor=false;
-    if (!user.authenticated) { loginDestination='editor';$('#native-login-error').textContent = ''; $('#native-login').showModal(); return; }
+    if(requestId!==editorRequest)return;
+    if (!user.authenticated) { openingEditor=false;loginDestination='editor';$('#native-login-error').textContent = ''; $('#native-login').showModal(); return; }
     viewHistory.visit('editor');$('#reader').hidden = true; editorRoot.hidden = false;
     if (!editor) editor = mountEditor(editorRoot, { onChange: refresh, onLogout: () => { editor = null; editorRoot.replaceChildren(); viewHistory.reset();browse(false,false); } });
-    else editor.refresh();
+    else await editor.refresh().catch(()=>{$('#scan-find-status').textContent='Editor refresh failed. Reconnect before saving.';});
+    if(requestId!==editorRequest)return;
+    if(pendingAdd){const code=pendingAdd;pendingAdd=null;await editor.ready;if(requestId===editorRequest)editor.openScanned(code);}
+    if(requestId===editorRequest)openingEditor=false;
   }
-  $('#app-editor-button').onclick = openEditor; $('#nav-edit').onclick = openEditor;
-  $('#close-native-login').onclick = () => {loginRequest++;cancelLogin().catch(()=>{});$('#native-login').close();};
-  $('#native-login').addEventListener('cancel',()=>{loginRequest++;cancelLogin().catch(()=>{});});
+  $('#app-editor-button').onclick = ()=>openEditor(); $('#nav-edit').onclick = ()=>openEditor();
+  $('#close-native-login').onclick = () => {loginRequest++;pendingAdd=null;cancelLogin().catch(()=>{});$('#native-login').close();};
+  $('#native-login').addEventListener('cancel',()=>{loginRequest++;pendingAdd=null;cancelLogin().catch(()=>{});});
   $('#native-login').addEventListener('close',()=>{loginRequest++;$('#native-login-form').elements.password.value='';});
   if(native)window.pluHandleBack=createBackHandler({document,
-    cancelPending:()=>{if(!openingEditor)return false;editorRequest++;openingEditor=false;return true;},
+    cancelPending:()=>{if(finder.cancel())return true;if(openingWidget){widgetRequest++;openingWidget=false;return true;}if(!openingEditor)return false;editorRequest++;openingEditor=false;pendingAdd=null;return true;},
     closeUpdates:()=>{const panel=$('#app-update-panel');if(panel.hidden)return false;panel.hidden=true;panel.dataset.dismissed='true';window.scrollTo(0,Number(panel.dataset.backScroll)||0);return true;},
     popView:()=>{const previous=viewHistory.back();if(!previous)return false;if(previous==='editor'&&editor){$('#reader').hidden=true;editorRoot.hidden=false;}else browse(previous==='favorites',false);return true;},
     resetFilters:()=>{if(!$('#search').value&&category==='all'&&![...document.querySelectorAll('[data-tag]')].some(s=>s.value))return false;$('#search').value='';category='all';for(const b of document.querySelectorAll('[data-cat]'))b.setAttribute('aria-pressed',String(b.dataset.cat==='all'));for(const s of document.querySelectorAll('[data-tag]'))s.value='';render();return true;}
@@ -135,7 +165,7 @@ if (page === 'login') {
     catch (err) { showError($('#native-login-error'), err.message); } finally { submit.disabled = false; }
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); else { $('#keep-awake').checked=false;screenAwake(false).catch(()=>{});$('#awake-status').textContent=''; } });
-  window.addEventListener('online', refresh); window.addEventListener('focus', refresh);
+  window.addEventListener('online', refresh); window.addEventListener('focus',()=>{refresh();refreshWidgets();openWidgetAction();});
   setInterval(() => { if (!document.hidden) refresh(); }, 30000);
   if (!native && typeof EventSource !== 'undefined') {
     const events = new EventSource('/api/events'); let timer;
@@ -143,7 +173,7 @@ if (page === 'login') {
     window.addEventListener('pagehide', () => events.close(), { once: true });
   }
   try { const cached = JSON.parse(localStorage.getItem('plu:catalog:v2') || '{}'); if (Array.isArray(cached.items)) { items = cached.items; lastSync = cached.lastSync; render(); freshness(true);$('#sync-status').textContent+=' · checking for updates'; } } catch {}
-  refresh();
+  refresh().then(()=>{refreshWidgets();openWidgetAction();});
 }
 
 if(page==='reader')setupAppUpdates();

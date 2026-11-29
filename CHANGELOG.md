@@ -1,5 +1,13 @@
 # PLU Hub changelog
 
+## 2.6.0
+
+- Two resizable Android home widgets: pinned public names/exact codes and a read-only preview of unchecked saved account-list rows, with tap-to-open and honest last-checked/shortened-preview states.
+- Private widget preview uses separate Keystore AES-GCM encryption, account/session/expiry binding, stale-response/revision fences and backup/transfer exclusion. Guests remain ephemeral; no native widget editing, new password, service account or daemon.
+- Reader Scan to find reuses the on-device scanner for exact code lookup. An online miss offers explicit Add item through normal authentication/review/Save; offline misses do not imply absence. Existing editor scanning, manual input and Back remain.
+- Existing catalogue/data/backend/schema are unchanged. Finish guest drafts and confirm account edits are saved before reload/update. Saved account lists persist.
+- Physical launcher/camera/Keystore/restart acceptance remains separate from software tests. Play Protect issue11 is unresolved; this release is not malware clearance or advice to bypass protection.
+
 ## 2.5.0
 
 - Private signed-in account floor lists with strict ownership, bounded data and revision conflicts, separate from the public catalogue/audit stream.
