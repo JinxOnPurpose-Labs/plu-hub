@@ -10,5 +10,5 @@ public class CodesWidget extends AppWidgetProvider {
     @Override public void onReceive(Context context,Intent intent){
         String action=intent.getAction();if(WidgetViews.REFRESH.equals(action)||WidgetViews.EXPIRY.equals(action)){WidgetViews.renderAll(context);WidgetRefresh.schedule(context);return;}super.onReceive(context,intent);
     }
-    @Override public void onDeleted(Context context,int[] ids){if(this instanceof FloorWidget){synchronized(SecureStore.LOCK){WidgetState.refreshEpoch++;try{WidgetState.clearPrivate(context);}catch(Exception ignored){}}}}
+    @Override public void onDeleted(Context context,int[] ids){if(this instanceof FloorWidget){synchronized(SecureStore.LOCK){WidgetState.refreshEpoch++;try{WidgetState.clearPrivate(context);}catch(Exception ignored){}}WidgetViews.renderAll(context);WidgetRefresh.schedule(context);}}
 }

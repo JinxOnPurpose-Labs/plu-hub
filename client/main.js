@@ -117,7 +117,7 @@ if (page === 'login') {
   $('#scan-unknown-dialog').addEventListener('close',()=>{pendingUnknown=null;});
   $('#scan-add-unknown').onclick=()=>{const code=pendingUnknown;$('#scan-unknown-dialog').close();if(code)openEditor(code);};
   async function openWidgetAction(){
-    const incoming=await takeWidgetAction();if(incoming?.action)widgetAction=incoming;
+    const call=widgetRequest;const incoming=await takeWidgetAction();if(call!==widgetRequest)return;if(incoming?.action)widgetAction=incoming;
     if(!widgetAction)return;
     if(document.querySelector('dialog[open]')){$('#scan-find-status').textContent='Close the current dialog to open the widget destination. Your work has not changed.';return;}
     const action=widgetAction;widgetAction=null;finder.cancel();const widgetId=++widgetRequest;
@@ -128,16 +128,16 @@ if (page === 'login') {
     }
   }
   window.addEventListener('plu-widget-open',()=>openWidgetAction());
-  for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener('close',()=>{if(widgetAction)openWidgetAction();});
+  document.addEventListener('close',()=>{if(widgetAction)openWidgetAction();},true);
   $('#close-detail').onclick = () => $('#detail-dialog').close();
   $('#refresh').onclick = refresh; $('#search').oninput = render;
   $('#clear-search').onclick = () => { $('#search').value = ''; $('#search').focus(); render(); };
   for (const btn of document.querySelectorAll('[data-cat]')) btn.onclick = () => { category = btn.dataset.cat; for (const b of document.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', String(b === btn)); render(); };
-  function browse(favs = false, remember=true) { finder.cancel();widgetRequest++;openingWidget=false;editorRequest++;openingEditor=false;pendingAdd=null; if(remember)viewHistory.visit(favs?'favorites':'browse');favoritesOnly = favs; $('#reader').hidden = false; editorRoot.hidden = true; $('#favorites-toggle').setAttribute('aria-pressed', String(favs)); render(); }
+  function browse(favs = false, remember=true) { finder.cancel();widgetRequest++;widgetAction=null;openingWidget=false;editorRequest++;openingEditor=false;pendingAdd=null; if(remember)viewHistory.visit(favs?'favorites':'browse');favoritesOnly = favs; $('#reader').hidden = false; editorRoot.hidden = true; $('#favorites-toggle').setAttribute('aria-pressed', String(favs)); render(); }
   $('#favorites-toggle').onclick = () => browse(!favoritesOnly);
   $('#nav-browse').onclick = () => browse(); $('#nav-favorites').onclick = () => browse(true);
   async function openEditor(scanned=null) {
-    if (!native) return;finder.cancel();widgetRequest++;openingWidget=false;if(scanned)pendingAdd=scanned;
+    if (!native) return;finder.cancel();widgetRequest++;widgetAction=null;openingWidget=false;if(scanned)pendingAdd=scanned;
     const requestId=++editorRequest;openingEditor=true;
     let user; try { user = await me(); } catch { user = { authenticated: false }; }
     if(requestId!==editorRequest)return;
