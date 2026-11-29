@@ -1,7 +1,7 @@
 name: Android APK and backend checks
 on:
   push:
-    branches: [jinx/plu-hub-android-desktop-admin, jinx/plu-hub-dark-purple, jinx/plu-hub-tags-tools, jinx/plu-hub-app-updater, jinx/plu-hub-barcode-scanner, jinx/plu-hub-android-back, jinx/plu-hub-floor-list, jinx/plu-hub-hide-checked, jinx/account-floor-list-v250]
+    branches: [jinx/plu-hub-android-desktop-admin, jinx/plu-hub-dark-purple, jinx/plu-hub-tags-tools, jinx/plu-hub-app-updater, jinx/plu-hub-barcode-scanner, jinx/plu-hub-android-back, jinx/plu-hub-floor-list, jinx/plu-hub-hide-checked, jinx/account-floor-list-v250, jinx/widgets-scan-find-v260]
   workflow_dispatch:
 permissions:
   contents: read

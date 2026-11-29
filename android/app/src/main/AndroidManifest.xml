@@ -41,6 +41,15 @@
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
         </provider>
+        <receiver android:name=".CodesWidget" android:label="PLU Hub · pinned codes" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/codes_widget" />
+        </receiver>
+        <receiver android:name=".FloorWidget" android:label="PLU Hub · needed on floor" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/floor_widget" />
+        </receiver>
+        <service android:name=".WidgetRefresh" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
     </application>
 
     <!-- Optional, runtime-requested only when the user opens Scan. -->
