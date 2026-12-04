@@ -2,6 +2,8 @@
 
 ## 2.6.1
 
+- Remediate vulnerable Capacitor CLI build dependencies with scoped cross-spawn7.1.0/tar8.1.2 pins, preserving native Capacitor8.6.2 and runtime dependency versions; retain the full security audit gate.
+
 - Reader keyboard Search/Enter completes the current search, dismisses input focus and brings results into view while preserving the exact query, categories, tags and favorites.
 - Preserve IME composition and floor-list/editor Enter behavior. No new native plugins, permissions, dependencies, account/storage or backend changes.
 - Finish guest drafts and confirm account edits say Saved before reload/update. Physical Android keyboard confirmation remains separate from software tests; unresolved Play Protect issue11 is not cleared by this patch.

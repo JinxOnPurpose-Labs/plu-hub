@@ -136,3 +136,7 @@ The v1 reader is usable from its cached catalog offline; editing is online-only.
 ## Source provenance
 
 The first staging-branch commit preserves the previously deployed, uncommitted UI/dependency baseline. The feature commit contains the redesign/Android/shared-API work. That baseline snapshot is not a claim of original authorship and was not made by resetting or cleaning the live checkout.
+
+### Build-tool security compatibility
+
+Use Node22 for the Android build tooling. Capacitor CLI/core/Android remain8.6.2. Scoped CLI overrides pin CommonJS cross-spawn7.1.0 and tar8.1.2 to remediate the build-dependency advisories without upgrading native Capacitor or changing server runtime dependencies. `npm ci`, the full audit, template-extraction/subprocess compatibility tests and Android CI validate the resolved tree. These tooling changes do not establish Play Protect clearance.

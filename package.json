@@ -30,6 +30,10 @@
     "esbuild": "0.28.2"
   },
   "overrides": {
-    "qs": "^6.16.1"
+    "qs": "^6.16.1",
+    "@capacitor/cli": {
+      "cross-spawn": "7.1.0",
+      "tar": "8.1.2"
+    }
   }
 }
