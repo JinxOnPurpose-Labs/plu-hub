@@ -1,5 +1,11 @@
 # PLU Hub changelog
 
+## 2.6.1
+
+- Reader keyboard Search/Enter completes the current search, dismisses input focus and brings results into view while preserving the exact query, categories, tags and favorites.
+- Preserve IME composition and floor-list/editor Enter behavior. No new native plugins, permissions, dependencies, account/storage or backend changes.
+- Finish guest drafts and confirm account edits say Saved before reload/update. Physical Android keyboard confirmation remains separate from software tests; unresolved Play Protect issue11 is not cleared by this patch.
+
 ## 2.6.0
 
 - Two resizable Android home widgets: pinned public names/exact codes and a read-only preview of unchecked saved account-list rows, with tap-to-open and honest last-checked/shortened-preview states.

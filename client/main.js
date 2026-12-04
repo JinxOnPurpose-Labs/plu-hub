@@ -8,6 +8,7 @@ import { native, mobileBrowser, request, me, login, logout, cancelLogin, onAccou
 import { mountEditor } from './editor';
 import {mountFloorList} from './floor-list';
 import {createBackHandler,createViewHistory} from './navigation';
+import {bindSearchSubmit} from './search-submit';
 import {barcodeSpec,CODE_TYPES} from '../shared/codes';
 import { CATEGORIES, TAGS, tagLabels } from '../shared/catalog';
 import { similarItems, screenAwake } from './lookup-tools';
@@ -131,6 +132,8 @@ if (page === 'login') {
   document.addEventListener('close',()=>{if(widgetAction)openWidgetAction();},true);
   $('#close-detail').onclick = () => $('#detail-dialog').close();
   $('#refresh').onclick = refresh; $('#search').oninput = render;
+  bindSearchSubmit({form:$('#reader-search-form'),input:$('#search'),results:$('#search-results'),render,
+    active:()=>!$('#reader').hidden&&!document.querySelector('dialog[open]')});
   $('#clear-search').onclick = () => { $('#search').value = ''; $('#search').focus(); render(); };
   for (const btn of document.querySelectorAll('[data-cat]')) btn.onclick = () => { category = btn.dataset.cat; for (const b of document.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', String(b === btn)); render(); };
   function browse(favs = false, remember=true) { finder.cancel();widgetRequest++;widgetAction=null;openingWidget=false;editorRequest++;openingEditor=false;pendingAdd=null; if(remember)viewHistory.visit(favs?'favorites':'browse');favoritesOnly = favs; $('#reader').hidden = false; editorRoot.hidden = true; $('#favorites-toggle').setAttribute('aria-pressed', String(favs)); render(); }

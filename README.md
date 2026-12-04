@@ -4,7 +4,7 @@ A small produce reference website and Android companion sharing one Express API 
 
 ## What is included
 
-- Search-first responsive reader, accent/alias-aware search, categories, device-local favorites and large barcode view.
+- Search-first responsive reader, accent/alias-aware search, categories, device-local favorites and large barcode view. The reader keyboard Search/Enter completes the current search, moves focus out of the input and brings results into view without clearing the query or filters. IME composition and floor-list Enter are unchanged; physical Android keyboard behavior still needs device confirmation.
 - Native Android package containing the same offline-capable reader assets. The latest public catalog is cached locally and refreshed when connected.
 - Desktop website administration using the existing configured username/password. Mobile browsers are blocked from web-admin pages and cookie-authenticated web writes.
 - A separate Android editor authenticating with the same existing credentials through app-specific API endpoints. No device enrollment, certificates or extra admin authentication ceremony.
