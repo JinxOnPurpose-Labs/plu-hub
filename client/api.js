@@ -1,5 +1,6 @@
 import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 import {createAccountSession} from './account-session';
+import {bindForegroundRenewal} from './foreground-session';
 export const native = Capacitor.isNativePlatform();
 const BASE = __PLU_API_BASE__,secureSession=registerPlugin('SecureSession');
 let csrf=null;
@@ -20,6 +21,7 @@ async function send(path,{method='GET',data}={},token){
  if(body.csrf)csrf=body.csrf;return body;
 }
 const account=createAccountSession({native,storage:secureSession,send,onChange:state=>{if(!state.authenticated)csrf=null;for(const fn of listeners)fn(state);}});
+bindForegroundRenewal({native,account,win:window,doc:document,network:navigator});
 export const request=(path,options)=>account.request(path,options);
 export const me=()=>account.me();
 export const login=(username,password)=>account.login(username,password);

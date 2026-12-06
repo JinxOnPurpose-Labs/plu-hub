@@ -43,3 +43,21 @@ test('legacy account-bound rows remain valid without renewal metadata; malformed
  assert.deepEqual(activeWindow(row,'synthetic',now),{issuedAt:now-1000,expiresAt:now+10000});
  for(const changed of [{renewed_at:'not-a-time'},{renewed_at:now+1},{renewed_at:now-2000},{expires_at:now+APP_TTL+1},{account_id:'other'}])assert.equal(activeWindow({...row,...changed},'synthetic',now),null);
 });
+test('four-column migration is nullable/idempotent and preserves legacy sessions, catalogue/history/sequences and saved rows',async t=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'plu-rolling-migrate-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));const file=path.join(dir,'synthetic.db');let store=createStore(file);
+ store.createItem({name:'Synthetic leading zero',plu:'001234',code_type:'code128',cat:'dry'},'fixture');
+ store.db.exec('DROP TABLE app_sessions;CREATE TABLE app_sessions(token_hash TEXT PRIMARY KEY,expires_at INTEGER NOT NULL,account_id TEXT,created_at INTEGER)');
+ store.db.prepare('INSERT INTO app_sessions VALUES(?,?,?,?)').run('synthetic-hash',1800000000000+APP_TTL,'synthetic-owner',1800000000000);
+ store.db.prepare('INSERT INTO account_floor_lists(account_id,revision,rows_json,updated_at) VALUES(?,?,?,?)').run('synthetic-owner',4,JSON.stringify([{id:1,text:'Synthetic only',checked:false}]),1800000000000);
+ const snapshot=s=>({items:s.listItems(),audit:s.listAudit(),revision:s.revision(),seq:s.db.prepare('SELECT * FROM sqlite_sequence').all(),lists:s.db.prepare('SELECT * FROM account_floor_lists').all()});const before=snapshot(store);await store.db.backup(path.join(dir,'consistent-before.db'));store.close();
+ try{for(let i=0;i<2;i++){store=createStore(file);assert.deepEqual(snapshot(store),before);const info=store.db.prepare('PRAGMA table_info(app_sessions)').all().find(x=>x.name==='renewed_at');assert.equal(info.notnull,0);assert.equal(info.dflt_value,null);assert.deepEqual(store.db.prepare('SELECT * FROM app_sessions').get(),{token_hash:'synthetic-hash',expires_at:1800000000000+APP_TTL,account_id:'synthetic-owner',created_at:1800000000000,renewed_at:null});store.close();store=null;}}finally{if(store)store.close();}
+});
+test('lost renewal response leaves same bearer usable; repeated renewal changes no identity or original creation',async t=>{
+ const f=await fixture(t),a=await f.login(),created=f.row(a.token).created_at;f.now+=86400000;
+ assert.equal((await f.call('/api/app/session/renew',a.token,'POST')).status,200);f.now+=1000;
+ assert.equal((await f.call('/api/app/me',a.token)).status,200);assert.equal((await f.call('/api/app/session/renew',a.token,'POST')).status,200);
+ assert.equal(f.row(a.token).created_at,created);assert.equal(f.row(a.token).renewed_at,f.now);assert.equal(f.store.db.prepare('SELECT count(*) n FROM app_sessions').get().n,1);
+});
+test('native renewal route cannot be authorized by desktop cookies or body token',async t=>{
+ const f=await fixture(t),a=await f.login();assert.equal((await f.call('/api/app/session/renew',null,'POST',{token:a.token})).status,401);
+});

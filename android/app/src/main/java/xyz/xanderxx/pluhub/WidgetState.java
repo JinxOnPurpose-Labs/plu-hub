@@ -56,10 +56,11 @@ final class WidgetState {
     static JSONObject floor(Context context,SecureStore.Session session){
         synchronized(SecureStore.LOCK){
             try{
+                if(!SecureStore.current(context,session))return null;
                 android.content.SharedPreferences prefs=context.getSharedPreferences(PRIVATE,Context.MODE_PRIVATE);String sealed=prefs.getString("sealed",null),iv=prefs.getString("iv",null);
                 if(sealed==null||iv==null)return null;if(sealed.length()>90000||iv.length()>64)throw new IllegalArgumentException();
                 JSONObject data=new JSONObject(new String(SessionCipher.openWidget(SecureStore.key(ALIAS,false),Base64.decode(iv,Base64.NO_WRAP),Base64.decode(sealed,Base64.NO_WRAP)),StandardCharsets.UTF_8));
-                if(!WidgetPolicy.snapshotValid(data.getString("owner"),WidgetPolicy.fingerprint(session.token),data.getString("account"),data.getLong("expiresAt"),session.expiresAt,data.getLong("fetched"),System.currentTimeMillis()))throw new IllegalArgumentException();
+                if(!WidgetPolicy.snapshotValid(data.getString("owner"),WidgetPolicy.fingerprint(session.token),data.getString("account"),data.getLong("expiresAt"),session.record,data.getLong("fetched"),System.currentTimeMillis()))throw new IllegalArgumentException();
                 return data;
             }catch(Exception error){try{clearPrivate(context);}catch(Exception ignored){}return null;}
         }

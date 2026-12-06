@@ -1,5 +1,12 @@
 # PLU Hub changelog
 
+## 2.6.4
+- Rolling Android sign-in: successful online server-validated foreground use renews the existing session for30days. Coalesced restore/resume/visible-online hooks only, no background/widget/GET/offline renewal or expired/revoked resurrection.
+- Fix TIME_RANGE using validated server issuedAt/lifetime plus a native pre-request anchor and conservative local deadline inside authenticated ciphertext. Preserve canonical server expiry and strict legacy handling, without clock changes or grace.
+- Renewal preserves identity/drafts and verifies encrypted persistence before/after optional widget effects. Failure retains only a verified prior encrypted record under unchanged generation; no new token, password storage or RAM fallback.
+- Additive nullable renewed_at migration, original created_at and saved lists preserved. Compatible backend first; never roll back extended windows to the old fixed-origin validator or restore stale data.
+- Tests/build/signature integrity do not establish phone sign-in/Keystore acceptance or Play Protect clearance. Do not bypass a protection block.
+
 ## 2.6.3
 
 - Diagnostic/hardening update for sign-in still failing on confirmed2.6.2. Report only fixed safe native stage codes, never raw exceptions, tokens or device details. The remaining phone cause is not yet established.

@@ -28,6 +28,27 @@ public class SecureSessionPlugin extends Plugin {
         catch(IllegalArgumentException error){call.reject("Secure session arguments are invalid","PLU_SESSION_ARGUMENTS");}
         catch(Exception error){call.reject("Secure session could not be saved","PLU_SESSION_UNAVAILABLE");}
     }}
+    @PluginMethod public void prepareRenew(PluginCall call){synchronized(SecureStore.LOCK){
+        try{long expected=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("generation"));
+            long attempt=SecureStore.prepareRenew(getContext(),call.getString("token"),expected);
+            JSObject result=new JSObject();result.put("attempt",attempt);call.resolve(result);
+        }catch(SecureSessionFailure error){call.reject("Secure session renewal unavailable",error.code);}
+        catch(Exception error){call.reject("Secure session renewal unavailable","PLU_SESSION_UNAVAILABLE");}
+    }}
+    @PluginMethod public void abortRenew(PluginCall call){synchronized(SecureStore.LOCK){
+        try{long expected=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("generation")),attempt=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("attempt"));
+            SecureStore.abortRenew(getContext(),attempt,expected,call.getString("token"));JSObject result=new JSObject();result.put("retained",true);call.resolve(result);
+        }catch(SecureSessionFailure error){call.reject("Secure session renewal unavailable",error.code);}
+        catch(Exception error){call.reject("Secure session renewal unavailable","PLU_SESSION_UNAVAILABLE");}
+    }}
+    @PluginMethod public void renew(PluginCall call){synchronized(SecureStore.LOCK){
+        try{long expected=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("generation")),attempt=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("attempt")),issued=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("issuedAt")),expires=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("expiresAt"));
+            SessionRenewFlow.Result state=SecureStore.renew(getContext(),call.getString("token"),issued,expires,expected,attempt);
+            JSObject result=new JSObject();result.put("persisted",state.persisted);result.put("widgetsUpdated",state.widgetsUpdated);
+            if(!state.persisted){result.put("retained",true);result.put("code",state.code);}call.resolve(result);
+        }catch(SecureSessionFailure error){call.reject("Secure session renewal unavailable",error.code);}
+        catch(Exception error){call.reject("Secure session renewal unavailable","PLU_SESSION_UNAVAILABLE");}
+    }}
     @PluginMethod public void clear(PluginCall call){synchronized(SecureStore.LOCK){
         try{SecureStore.erase(getContext());SessionSaveFlow.optional(()->WidgetViews.renderAll(getContext()));
             JSObject result=new JSObject();result.put("generation",SecureStore.generation);call.resolve(result);
