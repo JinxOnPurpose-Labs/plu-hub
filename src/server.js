@@ -6,6 +6,7 @@ const session = require('express-session');
 const { createStore } = require('./db');
 const { validateItem } = require('../shared/catalog');
 const { validateRows,emptyRows } = require('../shared/floor-list');
+const {APP_TTL,activeWindow}=require('./session-window');
 const { savePhoto } = require('./photos');
 const fs = require('node:fs');
 
@@ -14,7 +15,7 @@ function createApp(options = {}) {
   const store = options.store || createStore();
   const user = options.user ?? (process.env.AUTH_USER || 'xander');
   const accountId = crypto.createHash('sha256').update('plu-account-v1\0'+user).digest('hex');
-  const now = options.now || Date.now, APP_TTL=30*24*60*60*1000;
+  const now = options.now || Date.now;
   const password = options.password ?? process.env.AUTH_PASSWORD;
   if (!password) throw new Error('AUTH_PASSWORD must be configured');
   const secret = options.sessionSecret || process.env.SESSION_SECRET || crypto.randomBytes(48).toString('hex');
@@ -64,9 +65,10 @@ function createApp(options = {}) {
   function appAuth(req, res, next) {
     const token = (req.get('authorization') || '').match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
     if (!token) return res.status(401).json({ error: 'Sign in to edit the catalog.' });
-    const row = store.db.prepare('SELECT expires_at,created_at,account_id FROM app_sessions WHERE token_hash=?').get(hash(token));
-    if (!row || row.account_id!==accountId || !Number.isSafeInteger(row.created_at) || row.created_at>now() || !Number.isSafeInteger(row.expires_at) || row.expires_at<=row.created_at || row.expires_at<=now() || row.expires_at>row.created_at+APP_TTL) return res.status(401).json({ error: 'Your session expired. Sign in again.' });
-    req.actor = 'android-app'; req.accountId=row.account_id; req.appExpiresAt=row.expires_at; req.tokenHash = hash(token); next();
+    const row = store.db.prepare('SELECT expires_at,created_at,renewed_at,account_id FROM app_sessions WHERE token_hash=?').get(hash(token));
+    const window=activeWindow(row,accountId,now());
+    if(!window)return res.status(401).json({ error: 'Your session expired. Sign in again.' });
+    req.actor = 'android-app'; req.accountId=row.account_id; req.appExpiresAt=window.expiresAt;req.appIssuedAt=window.issuedAt; req.tokenHash = hash(token); next();
   }
   app.get('/api/health', (_req, res) => res.json({ ok: true, items: store.countItems() }));
   app.get('/api/me', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ authenticated: req.session?.user === user,
@@ -81,10 +83,24 @@ function createApp(options = {}) {
     if (!validLogin(req)) return res.status(401).json({ error: 'Incorrect username or password.' });
     store.db.prepare('DELETE FROM app_sessions WHERE expires_at<?').run(now());
     const token = crypto.randomBytes(32).toString('base64url'); const createdAt=now(), expiresAt=createdAt+APP_TTL;
-    store.db.prepare('INSERT INTO app_sessions(token_hash,expires_at,account_id,created_at) VALUES(?,?,?,?)').run(hash(token),expiresAt,accountId,createdAt);
-    res.set('Cache-Control', 'no-store').json({ ok: true, token, expiresAt, user, accountId });
+    store.db.prepare('INSERT INTO app_sessions(token_hash,expires_at,account_id,created_at,renewed_at) VALUES(?,?,?,?,?)').run(hash(token),expiresAt,accountId,createdAt,createdAt);
+    res.set('Cache-Control', 'no-store').json({ ok: true, token, issuedAt:createdAt, expiresAt, user, accountId });
   });
-  app.get('/api/app/me', appAuth, (req, res) => res.set('Cache-Control', 'no-store').json({ authenticated: true, user, accountId:req.accountId, expiresAt:req.appExpiresAt }));
+  app.get('/api/app/me', appAuth, (req, res) => res.set('Cache-Control', 'no-store').json({ authenticated: true, user, accountId:req.accountId, issuedAt:req.appIssuedAt, expiresAt:req.appExpiresAt }));
+  // Explicit foreground-client operation only. GETs/widget reads never extend a window.
+  app.post('/api/app/session/renew',appAuth,(req,res)=>{
+    if(req.body!=null&&(Array.isArray(req.body)||typeof req.body!=='object'||Object.keys(req.body).length))return res.status(400).json({error:'No renewal parameters are accepted.'});
+    const renewed=store.db.transaction(()=>{
+      const row=store.db.prepare('SELECT expires_at,created_at,renewed_at,account_id FROM app_sessions WHERE token_hash=?').get(req.tokenHash),issuedAt=now();
+      if(!activeWindow(row,req.accountId,issuedAt))return null;
+      const expiresAt=issuedAt+APP_TTL;
+      if(!Number.isSafeInteger(expiresAt))return null;
+      const change=store.db.prepare('UPDATE app_sessions SET renewed_at=?,expires_at=? WHERE token_hash=? AND account_id=? AND expires_at>?').run(issuedAt,expiresAt,req.tokenHash,req.accountId,issuedAt);
+      return change.changes===1?{issuedAt,expiresAt}:null;
+    }).immediate();
+    if(!renewed)return res.status(401).json({error:'Your session expired. Sign in again.'});
+    res.set('Cache-Control','no-store').json({ok:true,authenticated:true,user,accountId:req.accountId,...renewed});
+  });
   app.post('/api/app/logout', appAuth, (req, res) => { store.db.prepare('DELETE FROM app_sessions WHERE token_hash=?').run(req.tokenHash); res.json({ ok: true }); });
   function privateFloor(prefix,readGuards,writeGuards){
     const noStore=(_req,res,next)=>{res.set({'Cache-Control':'no-store, private','Pragma':'no-cache'});next();};

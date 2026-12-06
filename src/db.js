@@ -29,6 +29,7 @@ function createStore(filename=process.env.PLU_DB_PATH||path.join(__dirname,'..',
   const sessionColumns=db.prepare('PRAGMA table_info(app_sessions)').all().map(x=>x.name);
   if(!sessionColumns.includes('account_id'))db.exec('ALTER TABLE app_sessions ADD COLUMN account_id TEXT');
   if(!sessionColumns.includes('created_at'))db.exec('ALTER TABLE app_sessions ADD COLUMN created_at INTEGER');
+  if(!sessionColumns.includes('renewed_at'))db.exec('ALTER TABLE app_sessions ADD COLUMN renewed_at INTEGER');
   db.exec("CREATE TABLE IF NOT EXISTS account_floor_lists(account_id TEXT PRIMARY KEY,revision INTEGER NOT NULL,rows_json TEXT NOT NULL,updated_at INTEGER NOT NULL)");
   if(!db.prepare('PRAGMA table_info(item_audit)').all().some(x=>x.name==='undone_by'))db.exec('ALTER TABLE item_audit ADD COLUMN undone_by INTEGER');
   if(migrated)db.exec('UPDATE catalog_meta SET revision=revision+1 WHERE id=1');
