@@ -1,5 +1,13 @@
 # PLU Hub changelog
 
+## 2.6.2
+
+- Refresh the patched build-only cross-spawn7.1.1 and compatible minimatch lock resolution for newly reported advisories, retaining the full audit gate and native Capacitor8.6.2.
+
+- Fix secure-session save rejecting normal integer generation values at the JavaScript/native boundary before encryption. Strict safe-integer validation now accepts the actual bridge number types without string coercion or fractional truncation.
+- Preserve Android Keystore AES-GCM, session cancellation/expiry checks, encrypted storage format, backup exclusions and widget privacy. No plaintext fallback, password change or app-data reset.
+- Add an actual Capacitor PluginCall/JSON JVM regression and retain native test reports. Physical phone sign-in/reopen still needs confirmation; Play Protect issue11 is not cleared by this repair. Finish guest drafts and confirm account edits say Saved before updating.
+
 ## 2.6.1
 
 - Remediate vulnerable Capacitor CLI build dependencies with scoped cross-spawn7.1.0/tar8.1.2 pins, preserving native Capacitor8.6.2 and runtime dependency versions; retain the full security audit gate.

@@ -38,6 +38,14 @@ jobs:
           test -f app/build/outputs/apk/release/app-release.apk
           cd ..
           node scripts/release-manifest.js android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/latest.json
+      - name: Retain native JUnit results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PLU-Hub-Native-Tests
+          path: android/app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: PLU-Hub-Android

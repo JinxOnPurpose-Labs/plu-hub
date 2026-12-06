@@ -139,4 +139,8 @@ The first staging-branch commit preserves the previously deployed, uncommitted U
 
 ### Build-tool security compatibility
 
-Use Node22 for the Android build tooling. Capacitor CLI/core/Android remain8.6.2. Scoped CLI overrides pin CommonJS cross-spawn7.1.0 and tar8.1.2 to remediate the build-dependency advisories without upgrading native Capacitor or changing server runtime dependencies. `npm ci`, the full audit, template-extraction/subprocess compatibility tests and Android CI validate the resolved tree. These tooling changes do not establish Play Protect clearance.
+Use Node22 for the Android build tooling. Capacitor CLI/core/Android remain8.6.2. Scoped CLI overrides pin CommonJS cross-spawn7.1.1 and tar8.1.2, plus minimatch11.0.10, to remediate the build-dependency advisories without upgrading native Capacitor or changing server runtime dependencies. `npm ci`, the full audit, template-extraction/subprocess compatibility tests and Android CI validate the resolved tree. These tooling changes do not establish Play Protect clearance.
+
+### Secure sign-in bridge numbers
+
+The native SecureSession save boundary accepts only nonnegative JavaScript-safe integer JSON numbers (Integer/Long or finite integral Double). Capacitor8.6.2 PluginCall.getLong does not accept the Integer normally produced for small generation counters; rejecting that counter previously prevented encrypted storage before Keystore was reached. The strict reader fixes that transport mismatch, not an assumed corrupt key/password. Existing AES-GCM, storage/key format, token/expiry/cancellation fences, backup exclusions and fail-closed behavior stay unchanged, with no plaintext fallback. Actual SDK/JSON JVM tests reproduce the old getter failure; the JSON dependency is test-only. Phone sign-in/reopen acceptance remains separate from those tests.
