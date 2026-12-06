@@ -36,3 +36,9 @@ test('additive schema migration keeps catalogue history/sequence and unknown met
 test('native account sessions and lists survive reinitializing backend against the same SQLite file',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'plu-restart-fixture-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));const filename=path.join(dir,'fixture.db'),a=await fixture(t,{filename}),login=await a.login();await a.call('/api/app/floor-list',{token:login.token,method:'PUT',data:{revision:0,rows}});const b=await fixture(t,{filename});assert.equal((await b.call('/api/app/me',{token:login.token})).status,200);assert.deepEqual((await(await b.call('/api/app/floor-list',{token:login.token})).json()).rows,rows);await b.call('/api/app/logout',{token:login.token,method:'POST'});assert.equal((await a.call('/api/app/me',{token:login.token})).status,401);
 });
+test('native login issuedAt is the exact inserted server timestamp and bounded interval',async t=>{
+ let clock=1800000000000;const f=await fixture(t,{now:()=>clock}),a=await f.login();
+ const row=f.store.db.prepare('SELECT created_at,expires_at FROM app_sessions WHERE token_hash=?').get(crypto.createHash('sha256').update(a.token).digest('hex'));
+ assert.equal(a.issuedAt,row.created_at);assert.equal(a.expiresAt,row.expires_at);assert.equal(a.expiresAt-a.issuedAt,30*24*60*60*1000);
+ assert.equal((await f.call('/api/app/me',{token:a.token})).status,200);
+});

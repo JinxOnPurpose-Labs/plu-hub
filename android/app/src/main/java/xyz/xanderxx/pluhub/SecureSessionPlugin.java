@@ -18,10 +18,10 @@ public class SecureSessionPlugin extends Plugin {
         catch(Exception error){call.reject("Secure session storage unavailable","PLU_SESSION_UNAVAILABLE");}
     }}
     @PluginMethod public void save(PluginCall call){synchronized(SecureStore.LOCK){
-        try{long expected=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("generation")),expires=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("expiresAt"));
+        try{long expected=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("generation")),expires=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("expiresAt")),issued=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("issuedAt"));
             boolean widgetsUpdated=SessionSaveFlow.run(
-                ()->SecureStore.save(getContext(),call.getString("token"),expires,expected),
-                ()->SecureStore.verifySaved(getContext(),call.getString("token"),expires,expected),
+                ()->SecureStore.save(getContext(),call.getString("token"),issued,expires,expected),
+                ()->SecureStore.verifySaved(getContext(),call.getString("token"),issued,expires,expected),
                 ()->WidgetViews.renderAll(getContext()),()->WidgetRefresh.schedule(getContext()));
             JSObject result=new JSObject();result.put("persisted",true);result.put("widgetsUpdated",widgetsUpdated);call.resolve(result);
         }catch(SecureSessionFailure error){call.reject("Secure session could not be saved",error.code);}
