@@ -41,5 +41,13 @@ public class SessionRecordTest {
         try{SessionPostcondition.require(a,1,b,1,NOW+2);fail();}catch(SecureSessionFailure expected){assertEquals("PLU_SESSION_READBACK",expected.code);}
         try{SessionPostcondition.require(a,1,a,2,NOW+2);fail();}catch(SecureSessionFailure expected){assertEquals("PLU_SESSION_GENERATION",expected.code);}
     }
+    @Test public void widgetPreviewRequiresLocalDeadlineAndUnchangedCanonicalBinding()throws Exception{
+        SessionRecord a=SessionRecord.create(TOKEN,NOW+1000,NOW+1000+TTL,NOW,NOW);
+        String owner=WidgetPolicy.fingerprint(TOKEN),account="a".repeat(64);
+        assertTrue(WidgetPolicy.snapshotValid(owner,owner,account,a.expiresAt,a,NOW,NOW+1));
+        assertFalse(WidgetPolicy.snapshotValid(owner,owner,account,a.expiresAt,a,NOW,a.deadline));
+        assertFalse(WidgetPolicy.snapshotValid(owner,owner,account,a.expiresAt-1,a,NOW,NOW+1));
+        assertFalse(WidgetPolicy.snapshotValid(owner,"other",account,a.expiresAt,a,NOW,NOW+1));
+    }
     static void reject(JSONObject data)throws Exception{try{SessionRecord.parse(data,NOW);fail();}catch(IllegalArgumentException|org.json.JSONException expected){}}
 }

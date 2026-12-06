@@ -16,6 +16,11 @@ public class MainActivity extends BridgeActivity {
     }
     @Override protected void onNewIntent(android.content.Intent intent){super.onNewIntent(intent);setIntent(intent);routeWidget(intent);}
 
+    @Override public void onResume(){
+        super.onResume();
+        if(bridge!=null&&bridge.getWebView()!=null)bridge.getWebView().evaluateJavascript("window.dispatchEvent(new Event('plu-app-foreground'))",null);
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SecureSessionPlugin.class);
