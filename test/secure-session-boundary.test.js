@@ -10,9 +10,22 @@ test('secure save wires both numeric bridge fields to strict parsing without wea
   assert.ok(!plugin.includes(`call.getLong("${field}")`));
  }
  assert.ok(plugin.includes('SecureStore.save(getContext(),call.getString("token"),expires,expected)'));
- assert.ok(plugin.includes('call.reject("Secure session could not be saved")'));
- assert.ok(store.includes('expected!=generation||!SessionPolicy.valid(token,expires,System.currentTimeMillis())'));
- assert.ok(store.includes('SessionCipher.seal(key(ALIAS,true)'));
+ assert.ok(plugin.includes('call.reject("Secure session could not be saved",error.code)'));
+ assert.ok(plugin.includes('SessionSaveFlow.run('));
+ assert.ok(plugin.includes('SecureStore.verifySaved(getContext(),call.getString("token"),expires,expected)'));
+ assert.ok(plugin.includes('result.put("persisted",true)'));
+ const flow=native('SessionSaveFlow');assert.equal((flow.match(/verify.run\(\)/g)||[]).length,2);
+ const readback=store.slice(store.indexOf('static void verifySaved'),store.indexOf('static boolean current'));
+ assert.ok(readback.includes('SessionCipher.open(key(ALIAS,false)'));
+ assert.ok(readback.includes('SessionPostcondition.require('));
+ assert.ok(!readback.includes('erase('));assert.ok(!readback.includes('deleteKey('));
+ assert.ok(store.includes('expected!=generation'));
+ assert.ok(store.includes('!SessionPolicy.valid(token,expires,now)'));
+ assert.ok(store.includes('key(ALIAS,true)'));
+ assert.ok(store.includes('SessionCipher.seal(secret,'));
+ assert.ok(store.indexOf('PLU_SESSION_PRIVATE_CLEAR')<store.indexOf('putString("iv"'));
+ assert.ok(store.includes('PLU_SESSION_WRITE'));
+ assert.ok(!plugin.includes('error.getMessage()'));
  assert.ok(store.includes('ALIAS="plu-session-aes-v1"'));
  assert.ok(store.includes('data.getLong("expiresAt")')); // JSONObject getter is not PluginCall.getLong.
  const gradle=fs.readFileSync(path.join(__dirname,'../android/app/build.gradle'),'utf8');
