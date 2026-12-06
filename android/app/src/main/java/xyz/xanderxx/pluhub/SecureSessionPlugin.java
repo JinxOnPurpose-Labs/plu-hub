@@ -15,7 +15,7 @@ public class SecureSessionPlugin extends Plugin {
         }catch(Exception error){call.reject("Secure session storage unavailable");}
     }}
     @PluginMethod public void save(PluginCall call){synchronized(SecureStore.LOCK){
-        try{Long expected=call.getLong("generation"),expires=call.getLong("expiresAt");if(expected==null||expires==null)throw new IllegalArgumentException();
+        try{long expected=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("generation")),expires=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("expiresAt"));
             SecureStore.save(getContext(),call.getString("token"),expires,expected);WidgetViews.renderAll(getContext());WidgetRefresh.schedule(getContext());call.resolve();
         }catch(Exception error){call.reject("Secure session could not be saved");}
     }}

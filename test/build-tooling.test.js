@@ -10,10 +10,11 @@ test('security overrides stay scoped to unchanged Capacitor build tooling',()=>{
  assert.equal(pkg.devDependencies['@capacitor/cli'],'8.6.2');
  assert.equal(pkg.dependencies['@capacitor/core'],'8.6.2');
  assert.equal(pkg.dependencies['@capacitor/android'],'8.6.2');
- assert.deepEqual(pkg.overrides['@capacitor/cli'],{'cross-spawn':'7.1.0',tar:'8.1.2'});
+ assert.deepEqual(pkg.overrides['@capacitor/cli'],{'cross-spawn':'7.1.1',tar:'8.1.2'});
  assert.equal(cliRequire('tar/package.json').version,'8.1.2');
- assert.equal(ionicRequire('cross-spawn/package.json').version,'7.1.0');
+ assert.equal(ionicRequire('cross-spawn/package.json').version,'7.1.1');
  assert.equal(typeof ionicRequire('cross-spawn'),'function');
+ assert.equal(require('../package-lock.json').packages['node_modules/minimatch'].version,'11.0.10');
 });
 
 test('Capacitor subprocess consumer retains literal arguments with patched CommonJS spawn',{timeout:10000},async()=>{
