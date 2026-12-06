@@ -82,7 +82,7 @@ function createApp(options = {}) {
     store.db.prepare('DELETE FROM app_sessions WHERE expires_at<?').run(now());
     const token = crypto.randomBytes(32).toString('base64url'); const createdAt=now(), expiresAt=createdAt+APP_TTL;
     store.db.prepare('INSERT INTO app_sessions(token_hash,expires_at,account_id,created_at) VALUES(?,?,?,?)').run(hash(token),expiresAt,accountId,createdAt);
-    res.set('Cache-Control', 'no-store').json({ ok: true, token, expiresAt, user, accountId });
+    res.set('Cache-Control', 'no-store').json({ ok: true, token, issuedAt: createdAt, expiresAt, user, accountId });
   });
   app.get('/api/app/me', appAuth, (req, res) => res.set('Cache-Control', 'no-store').json({ authenticated: true, user, accountId:req.accountId, expiresAt:req.appExpiresAt }));
   app.post('/api/app/logout', appAuth, (req, res) => { store.db.prepare('DELETE FROM app_sessions WHERE token_hash=?').run(req.tokenHash); res.json({ ok: true }); });
