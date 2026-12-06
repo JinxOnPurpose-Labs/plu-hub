@@ -44,7 +44,7 @@ final class WidgetViews {
                 SecureStore.Session session=SecureStore.read(context);JSONObject snapshot=session==null?null:WidgetState.floor(context,session);
                 if(session==null)empty="Sign in inside PLU Hub to preview your saved account list. Guest drafts stay in the app.";
                 else{
-                    scheduleExpiry(context,session.expiresAt);
+                    scheduleExpiry(context,session.localDeadline);
                     if(snapshot==null)empty="Open your list or refresh to load a private preview.";
                     else{
                         JSONArray rows=snapshot.getJSONArray("rows");total=snapshot.getInt("total");

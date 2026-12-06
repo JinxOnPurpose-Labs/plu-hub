@@ -13,7 +13,7 @@ function createAccountSession({native,storage,send,onChange=()=>{}}){
  async function login(username,password){invalidate();loaded=true;const g=generation;await clearStore();if(g!==generation)throw Error('Sign-in cancelled.');const saveEpoch=epoch;
   const data=await send(native?'/api/app/login':'/api/login',{method:'POST',data:{username,password}},null);
   if(g!==generation){if(native&&data.token)send('/api/app/logout',{method:'POST'},data.token).catch(()=>{});throw Error('Sign-in cancelled.');}
-  if(native){try{const saved=await storage.save({token:data.token,expiresAt:data.expiresAt,generation:saveEpoch});if(saved?.persisted!==true||typeof saved.widgetsUpdated!=='boolean')throw{code:'PLU_SESSION_READBACK'};}catch(error){send('/api/app/logout',{method:'POST'},data.token).catch(()=>{});throw Error(secureSessionFailureMessage(error));}}
+  if(native){try{const saved=await storage.save({token:data.token,issuedAt:data.issuedAt,expiresAt:data.expiresAt,generation:saveEpoch});if(saved?.persisted!==true||typeof saved.widgetsUpdated!=='boolean')throw{code:'PLU_SESSION_READBACK'};}catch(error){send('/api/app/logout',{method:'POST'},data.token).catch(()=>{});throw Error(secureSessionFailureMessage(error));}}
   if(g!==generation){if(native)send('/api/app/logout',{method:'POST'},data.token).catch(()=>{});throw Error('Sign-in cancelled.');}token=native?data.token:null;info={...data,authenticated:true};delete info.token;notify();return snapshot();
  }
  async function logout(){const old=token;invalidate();loaded=true;const local=clearStore();const remote=send(native?'/api/app/logout':'/api/logout',{method:'POST'},old).catch(()=>{});await local;await remote;}
