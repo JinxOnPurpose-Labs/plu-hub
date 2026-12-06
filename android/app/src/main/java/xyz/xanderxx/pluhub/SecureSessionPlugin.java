@@ -10,17 +10,28 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name="SecureSession")
 public class SecureSessionPlugin extends Plugin {
     @PluginMethod public void load(PluginCall call){synchronized(SecureStore.LOCK){
-        try{SecureStore.Session session=SecureStore.read(getContext());JSObject result=new JSObject();result.put("generation",SecureStore.generation);
-            if(session!=null){result.put("token",session.token);result.put("expiresAt",session.expiresAt);}else WidgetViews.renderAll(getContext());call.resolve(result);
-        }catch(Exception error){call.reject("Secure session storage unavailable");}
+        try{SecureStore.Session session=SecureStore.read(getContext());
+            if(session==null)SessionSaveFlow.optional(()->WidgetViews.renderAll(getContext()));
+            JSObject result=new JSObject();result.put("generation",SecureStore.generation);
+            if(session!=null){result.put("token",session.token);result.put("expiresAt",session.expiresAt);}call.resolve(result);
+        }catch(SecureSessionFailure error){call.reject("Secure session storage unavailable",error.code);}
+        catch(Exception error){call.reject("Secure session storage unavailable","PLU_SESSION_UNAVAILABLE");}
     }}
     @PluginMethod public void save(PluginCall call){synchronized(SecureStore.LOCK){
         try{long expected=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("generation")),expires=BridgeNumbers.nonNegativeSafeInteger(call.getData().opt("expiresAt"));
-            SecureStore.save(getContext(),call.getString("token"),expires,expected);WidgetViews.renderAll(getContext());WidgetRefresh.schedule(getContext());call.resolve();
-        }catch(Exception error){call.reject("Secure session could not be saved");}
+            boolean widgetsUpdated=SessionSaveFlow.run(
+                ()->SecureStore.save(getContext(),call.getString("token"),expires,expected),
+                ()->SecureStore.verifySaved(getContext(),call.getString("token"),expires,expected),
+                ()->WidgetViews.renderAll(getContext()),()->WidgetRefresh.schedule(getContext()));
+            JSObject result=new JSObject();result.put("persisted",true);result.put("widgetsUpdated",widgetsUpdated);call.resolve(result);
+        }catch(SecureSessionFailure error){call.reject("Secure session could not be saved",error.code);}
+        catch(IllegalArgumentException error){call.reject("Secure session arguments are invalid","PLU_SESSION_ARGUMENTS");}
+        catch(Exception error){call.reject("Secure session could not be saved","PLU_SESSION_UNAVAILABLE");}
     }}
     @PluginMethod public void clear(PluginCall call){synchronized(SecureStore.LOCK){
-        try{SecureStore.erase(getContext());WidgetViews.renderAll(getContext());JSObject result=new JSObject();result.put("generation",SecureStore.generation);call.resolve(result);
-        }catch(Exception error){WidgetViews.renderAll(getContext());call.reject("Secure session could not be erased");}
+        try{SecureStore.erase(getContext());SessionSaveFlow.optional(()->WidgetViews.renderAll(getContext()));
+            JSObject result=new JSObject();result.put("generation",SecureStore.generation);call.resolve(result);
+        }catch(SecureSessionFailure error){call.reject("Secure session could not be erased",error.code);}
+        catch(Exception error){call.reject("Secure session could not be erased","PLU_SESSION_UNAVAILABLE");}
     }}
 }

@@ -1,5 +1,12 @@
 # PLU Hub changelog
 
+## 2.6.3
+
+- Diagnostic/hardening update for sign-in still failing on confirmed2.6.2. Report only fixed safe native stage codes, never raw exceptions, tokens or device details. The remaining phone cause is not yet established.
+- Require encrypted readback and exact token/expiry/generation postconditions before and after optional widget rendering/scheduling. Optional widget failures cannot mask a valid save or bypass a failed readback; required old-account preview clearing remains fatal.
+- Require an explicit persisted acknowledgement before client authentication; preserve token revocation, cancellation, AES-GCM/key format, numeric fix, expiry policy and backup/privacy boundaries. No plaintext fallback, TTL tolerance, OAuth change, password reset, app-data clear or reinstall.
+- Native/synthetic regressions are not hardware acceptance. If sign-in still fails, report only the PLU_SESSION_* code. Play Protect issue11 remains unresolved. Finish guest drafts/confirm account Saved before update.
+
 ## 2.6.2
 
 - Refresh the patched build-only cross-spawn7.1.1 and compatible minimatch lock resolution for newly reported advisories, retaining the full audit gate and native Capacitor8.6.2.
