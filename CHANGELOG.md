@@ -1,5 +1,12 @@
 # PLU Hub changelog
 
+## 2.6.5
+
+- Add separate owner-only Hidden items with authenticated bottom navigation and explicit private creation/edit/delete.
+- Enforce server-derived ownership, private no-store routes and revision conflicts without public catalogue/history/widget side effects.
+- Keep hidden client contents/drafts RAM-only with logout/background/expiry and stale-response fences. No private photos or automatic conversion of public items.
+- Existing signed updater identity, rolling native sessions and floor-list privacy stay unchanged. Physical-device acceptance and Play Protect clearance remain separate.
+
 ## 2.6.4
 - Rolling Android sign-in: successful online server-validated foreground use renews the existing session for30days. Coalesced restore/resume/visible-online hooks only, no background/widget/GET/offline renewal or expired/revoked resurrection.
 - Fix TIME_RANGE using validated server issuedAt/lifetime plus a native pre-request anchor and conservative local deadline inside authenticated ciphertext. Preserve canonical server expiry and strict legacy handling, without clock changes or grace.

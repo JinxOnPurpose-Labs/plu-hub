@@ -22,6 +22,8 @@ function createApp(options = {}) {
   const secureCookie = options.production === undefined ? 'auto' : options.production;
   const app = express(); const clients = new Set(); const attempts = new Map();
   app.disable('x-powered-by'); app.set('trust proxy', 1); app.set('query parser', 'simple');
+  // Set private response policy before parsing, including malformed/oversized errors.
+  app.use(['/api/app','/api/floor-list','/api/hidden-items'],(_req,res,next)=>{res.set({'Cache-Control':'no-store, private','Pragma':'no-cache'});next();});
   app.use(express.json({ limit: '1mb' })); app.use(express.urlencoded({ extended: false, limit: '64kb' }));
   app.use((_req, res, next) => {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' }); next();
@@ -124,6 +126,7 @@ function createApp(options = {}) {
   }
   privateFloor('/api/app/floor-list',[appAuth],[appAuth]);
   privateFloor('/api/floor-list',[desktop,webAuth,sameOrigin],[desktop,webAuth,sameOrigin,csrf]);
+  require('./hidden-items').mountHiddenItems(app,store,{webRead:[desktop,webAuth,sameOrigin],webWrite:[desktop,webAuth,sameOrigin,csrf],nativeAuth:appAuth,now});
   app.get('/api/items', (_req, res) => {
     res.set({ 'Cache-Control': 'no-cache', ETag: `W/"catalog-${store.revision()}"`, 'X-Catalog-Revision': String(store.revision()) }); res.json(store.listItems());
   });

@@ -23,6 +23,14 @@ Android provides two resizable home widgets: existing pinned codes (name/exact c
 
 Reader **Scan to find** matches exact stored code strings. Known codes open detail; a verified online miss offers explicit Add item through normal login/editor/review/Save. Offline cache misses never imply a new code. No product guessing, automatic writes or mobile-browser admin relaxation. Software checks and physical-phone acceptance are distinct; Play Protect issue11 remains unresolved.
 
+## Hidden items (2.6.5)
+
+The reader has a **Hidden** bottom-navigation button only while signed in to the existing configured account (desktop website or native Android app). **Add private item** explicitly creates a separate private entry, with exact code/format, name/Spanish name, category and tags. It does not hide or convert existing public entries. Edit/delete use private per-item revisions; conflicts require an explicit reload rather than overwriting another device. Up to1000 private entries are supported per account.
+
+Backend identity and ownership are enforced for every private read/write in a separate SQLite table and routes. A request cannot choose the owner. Private changes do not enter public catalogue/search/scans, counts/revisions, SSE, export, activity history, public photos, favorites/recent lists or widgets. Hidden entries may independently share a public entry’s exact code without changing it. Private photos/public media uploads are not supported.
+
+Saved items persist on the server. Client contents and unsaved edits are **RAM-only**: no localStorage, IndexedDB, widget preview or new native disk cache. Closing the private panel, backgrounding/hiding the page, logout or observed expiry clears private DOM/drafts; generation/attempt fences discard late responses across sign-out/account changes. Refreshing authentication or private data requires connectivity. Network/auth failures fail closed; this is not an offline hidden-items cache. Existing floor-list, public cache and Keystore/rolling-session behavior are unchanged. Synthetic browser/native-bridge tests do not prove physical Android behavior or Play Protect clearance.
+
 ## Private sales-floor list and remembered Android login (2.5)
 
 Floor list is a free-text checklist, separate from the shared catalogue. Each line can be edited, checked or deleted. The2.4.1 Hide checked toggle temporarily hides completed rows without deleting them, keeping their text/check state and full counts. Turn it off to review/uncheck them. The toggle itself is session-only and defaults off in a new session. Enter / mobile next-line creates the next row at the caret; multiline paste creates separate rows. IME composition is not treated as Enter. Add item also opens a blank line. Android Back closes the list without erasing it, and normal navigation/refresh of catalogue data does not overwrite it.
