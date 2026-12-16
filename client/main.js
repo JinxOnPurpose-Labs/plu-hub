@@ -7,6 +7,7 @@ import '../public/js/search.js';
 import { native, mobileBrowser, request, me, login, logout, cancelLogin, onAccountChange, floorPath, mediaURL } from './api';
 import { mountEditor } from './editor';
 import {mountFloorList} from './floor-list';
+import {mountHiddenItems} from './hidden-items';
 import {createBackHandler,createViewHistory} from './navigation';
 import {bindSearchSubmit} from './search-submit';
 import {barcodeSpec,CODE_TYPES} from '../shared/codes';
@@ -48,6 +49,7 @@ if (page === 'login') {
     try { const spec=barcodeSpec(item);JsBarcode(svg, spec.value, { format: spec.format, width: large ? 2.2 : 1.35, height: large ? 85 : 42, fontSize: large ? 20 : 11, margin: 8, background: '#fff', lineColor: '#132922', displayValue: true }); }
     catch { svg.replaceWith(document.createTextNode(`Code ${item.plu}`)); }
   }
+  mountHiddenItems(document,{request,checkAccount:me,subscribe:onAccountChange,native,mobileBrowser,barcode});
   function freshness(failed = false) {
     offline=failed;const stamp=lastSync?new Date(lastSync).toLocaleString():null;
     $('#sync-status').textContent = `${failed?'Offline · saved catalogue':'Synced'}${stamp?' · '+stamp:' · no saved copy'}`;
