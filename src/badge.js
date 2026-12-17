@@ -33,7 +33,7 @@ function storePrivateBadge(db,accountId,bytes,sourceMarker){
 function mountBadge(app,store,{webRead,nativeAuth}){
  function routes(prefix,guards){
   app.get(prefix,...guards,(req,res)=>{const row=store.db.prepare('SELECT revision FROM account_badges WHERE account_id=?').get(req.accountId);res.json({available:!!row,revision:row?.revision||0});});
-  app.get(prefix+'/image',...guards,(req,res)=>{const row=store.db.prepare('SELECT image_png FROM account_badges WHERE account_id=?').get(req.accountId);if(!row)return res.status(404).json({error:'No badge is configured for this account.'});res.set({'Content-Type':'image/png','Content-Length':String(row.image_png.length),'Content-Security-Policy':"default-src 'none'",'Content-Disposition':'inline; filename="badge.png"'});res.end(row.image_png);});
+  app.get(prefix+'/image',...guards,(req,res)=>{const row=store.db.prepare('SELECT image_png FROM account_badges WHERE account_id=?').get(req.accountId);if(!row)return res.status(404).json({error:'No badge is configured for this account.'});res.set({'Cache-Control':'no-store, private, no-transform','CDN-Cache-Control':'no-store','Cloudflare-CDN-Cache-Control':'no-store','Content-Type':'image/png','Content-Length':String(row.image_png.length),'Content-Security-Policy':"default-src 'none'",'Content-Disposition':'inline; filename="badge.png"'});res.end(row.image_png);});
  }
  routes('/api/my-badge',webRead);routes('/api/app/my-badge',[nativeAuth]);
 }
