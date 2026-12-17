@@ -1,3 +1,6 @@
+# 2.6.7
+- Android My Badge uses a temporary per-window maximum-brightness lease with exact previous-override restoration on close/lifecycle invalidation. No system settings/permissions or private data changes; web stays a no-op.
+
 # PLU Hub changelog
 
 ## 2.6.6

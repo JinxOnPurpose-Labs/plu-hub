@@ -5,6 +5,21 @@ import com.getcapacitor.BridgeActivity;
 import androidx.activity.OnBackPressedCallback;
 
 public class MainActivity extends BridgeActivity {
+    private BadgeBrightnessPolicy badgeBrightness;
+    synchronized BadgeBrightnessPolicy badgeBrightness() {
+        if(badgeBrightness==null) badgeBrightness=new BadgeBrightnessPolicy(new BadgeBrightnessPolicy.Window() {
+            public float read() { return getWindow().getAttributes().screenBrightness; }
+            public void write(float value) {
+                android.view.WindowManager.LayoutParams attributes=getWindow().getAttributes();
+                attributes.screenBrightness=value;
+                getWindow().setAttributes(attributes);
+            }
+        });
+        return badgeBrightness;
+    }
+    @Override public void onPause() { badgeBrightness().invalidate(true); super.onPause(); }
+    @Override public void onStop() { badgeBrightness().invalidate(true); super.onStop(); }
+    @Override public void onDestroy() { badgeBrightness().invalidate(true); super.onDestroy(); }
     private com.getcapacitor.JSObject widgetAction=new com.getcapacitor.JSObject();
     synchronized com.getcapacitor.JSObject takeWidgetAction(){com.getcapacitor.JSObject value=widgetAction;widgetAction=new com.getcapacitor.JSObject();return value;}
     private synchronized void routeWidget(android.content.Intent intent){
@@ -18,6 +33,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override public void onResume(){
         super.onResume();
+        badgeBrightness().resume();
         if(bridge!=null&&bridge.getWebView()!=null)bridge.getWebView().evaluateJavascript("window.dispatchEvent(new Event('plu-app-foreground'))",null);
     }
 
@@ -26,6 +42,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SecureSessionPlugin.class);
         registerPlugin(HomeWidgetsPlugin.class);
         registerPlugin(ScreenAwakePlugin.class);
+        registerPlugin(BadgeBrightnessPlugin.class);
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(BarcodeScannerPlugin.class);
         super.onCreate(savedInstanceState);
