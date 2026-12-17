@@ -15,5 +15,5 @@ textarea{width:100%;font:inherit;color:var(--ink);background:#211a2c;border:1px 
 
 .native-nav button{min-width:0;padding:.3rem .25rem}.floor-list-row textarea:focus-visible{outline:3px solid #ae91e5;outline-offset:2px}@media(max-width:650px){.site-header,.header-actions{flex-wrap:wrap}}
 
-/* Hidden items have dedicated RAM-only DOM, not public cards/state. */
-#native-nav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}#hidden-items-dialog [data-private-list]{display:grid;gap:.7rem;margin-top:1rem}#hidden-items-dialog .produce-card svg{width:100%;max-height:95px;background:white}#hidden-items-dialog fieldset label{display:inline-flex;align-items:center;gap:.4rem;margin:.4rem}#hidden-items-dialog input[type=checkbox]{width:24px;min-height:24px;margin:0}
+/* Dedicated private original-image viewer, no catalogue fields or cache. */
+#native-nav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.badge-dialog{width:min(720px,calc(100vw - 24px));max-height:90dvh}.badge-frame{background:#fff;padding:16px;text-align:center;overflow:visible}.badge-frame img{display:block;width:auto;max-width:100%;height:auto;max-height:65dvh;object-fit:contain;background:#fff;filter:none;margin:auto}

@@ -1,5 +1,11 @@
 # PLU Hub changelog
 
+## 2.6.6
+- Replace the generic Hidden product workflow with signed-in-only **My Badge**, an original private PNG viewer with no PLU/product metadata fields.
+- Add dedicated account-bound badge storage/read-only authenticated metadata/image routes; no public assets, URL bearer tokens or client disk/widget cache.
+- Revoke RAM object URLs synchronously on close/Back/logout/observed expiry/account changes and discard stale binary responses. Preserve existing private hidden records and public catalogue/session/floor-list behavior.
+- Real badge configuration is a separate private data import, never source/APK data. Scanner/phone acceptance and Play Protect clearance are not established by host tests.
+
 ## 2.6.5
 
 - Add separate owner-only Hidden items with authenticated bottom navigation and explicit private creation/edit/delete.
