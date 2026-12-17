@@ -1,3 +1,4 @@
+import {Capacitor,registerPlugin} from '@capacitor/core';
 import JsBarcode from 'jsbarcode';
 import {scanBarcode} from './barcode-scanner';
 import {createScanFind} from './scan-find';
@@ -49,7 +50,7 @@ if (page === 'login') {
     try { const spec=barcodeSpec(item);JsBarcode(svg, spec.value, { format: spec.format, width: large ? 2.2 : 1.35, height: large ? 85 : 42, fontSize: large ? 20 : 11, margin: 8, background: '#fff', lineColor: '#132922', displayValue: true }); }
     catch { svg.replaceWith(document.createTextNode(`Code ${item.plu}`)); }
   }
-  mountBadge(document,{load:badgeImage,checkAccount:me,subscribe:onAccountChange,native,mobileBrowser});
+  mountBadge(document,{load:badgeImage,checkAccount:me,subscribe:onAccountChange,native,mobileBrowser,brightnessApi:native&&Capacitor.getPlatform()==='android'?registerPlugin('BadgeBrightness'):undefined});
   function freshness(failed = false) {
     offline=failed;const stamp=lastSync?new Date(lastSync).toLocaleString():null;
     $('#sync-status').textContent = `${failed?'Offline · saved catalogue':'Synced'}${stamp?' · '+stamp:' · no saved copy'}`;
